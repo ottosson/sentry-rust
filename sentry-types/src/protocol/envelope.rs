@@ -1153,6 +1153,24 @@ some content
     }
 
     #[test]
+    fn test_deserialize_envelope_event_with_sourcemap_debug_image() {
+        // JavaScript SDKs attach `debug_meta` sourcemap images to every event
+        // when debug IDs are injected at build time; the envelope must still
+        // parse rather than failing wholesale on the image type.
+        let bytes = b"\
+             {\"event_id\":\"9ec79c33ec9942ab8353589fcb2e04dc\"}\n\
+             {\"type\":\"event\"}\n\
+             {\"event_id\":\"9ec79c33ec9942ab8353589fcb2e04dc\",\"debug_meta\":{\"images\":[\
+             {\"type\":\"sourcemap\",\"code_file\":\"app:///assets/index-abc.js\",\
+             \"debug_id\":\"494f3aea-88fa-4296-9644-fa8ef5d139b6\"}]}}\n\
+             ";
+
+        let envelope = Envelope::from_slice(bytes).unwrap();
+        let event = envelope.event().expect("event item");
+        assert_eq!(event.debug_meta.images.len(), 1);
+    }
+
+    #[test]
     fn test_deserialize_envelope_empty_item_newline() {
         // With terminating newline after item payload
         let bytes = b"\
