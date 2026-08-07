@@ -921,6 +921,16 @@ pub enum DebugImage {
     /// Image used for WebAssembly. Their structure is identical to other native
     /// images.
     Wasm(WasmDebugImage),
+    /// A source map debug image, mapping minified JavaScript to its sources
+    /// via a debug ID. Emitted by JavaScript SDKs when debug IDs are injected
+    /// at build time.
+    #[serde(rename = "sourcemap")]
+    SourceMap(SourceMapDebugImage),
+    /// Any debug image type this SDK doesn't know about. Preserving it as a
+    /// catch-all keeps events with newer image types deserializable instead of
+    /// failing the whole envelope.
+    #[serde(other)]
+    Unknown,
 }
 
 impl DebugImage {
@@ -931,6 +941,8 @@ impl DebugImage {
             DebugImage::Symbolic(..) => "symbolic",
             DebugImage::Proguard(..) => "proguard",
             DebugImage::Wasm(..) => "wasm",
+            DebugImage::SourceMap(..) => "sourcemap",
+            DebugImage::Unknown => "unknown",
         }
     }
 }
@@ -1036,10 +1048,21 @@ pub struct WasmDebugImage {
     pub code_file: String,
 }
 
+/// Represents a source map debug image.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct SourceMapDebugImage {
+    /// The absolute URL or path of the minified source file this image
+    /// belongs to.
+    pub code_file: String,
+    /// The debug ID linking the minified source to its uploaded source map.
+    pub debug_id: DebugId,
+}
+
 into_debug_image!(Apple, AppleDebugImage);
 into_debug_image!(Symbolic, SymbolicDebugImage);
 into_debug_image!(Proguard, ProguardDebugImage);
 into_debug_image!(Wasm, WasmDebugImage);
+into_debug_image!(SourceMap, SourceMapDebugImage);
 
 /// Represents debug meta information.
 #[derive(Serialize, Deserialize, Debug, Default, Clone, PartialEq)]
